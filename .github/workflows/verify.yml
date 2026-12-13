@@ -44,7 +44,7 @@ jobs:
       - if: matrix.check == 'container'
         run: docker build --target api -t cp-api:test .
       - if: matrix.check == 'container'
-        uses: aquasecurity/trivy-action@v0.33.1
+        uses: aquasecurity/trivy-action@v0.36.1
         with:
           image-ref: cp-api:test
           severity: HIGH,CRITICAL
