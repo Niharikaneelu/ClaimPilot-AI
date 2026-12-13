@@ -11,5 +11,5 @@ redis_client = redis.Redis.from_url(
         "redis://127.0.0.1:6379/0"
     ),
     decode_responses=True,
-    socket_connect_timeout=5
+    socket_connect_timeout=2, socket_timeout=3
 )

@@ -1,0 +1,103 @@
+name: claimpilot-cdc
+
+# A separate demonstration project. No relay, shared networks or external volumes.
+x-core: &core
+  image: claimpilot-cdc-app:local
+  build: {context: ., target: api}
+  environment: &env
+    DB_USER: cp_demo
+    DB_NAME: cp_demo
+    DB_HOST: postgres
+    DB_PASSWORD: ${CDC_DB_PASSWORD:?Run cdc.ps1 first}
+    JWT_SECRET_KEY: ${CDC_JWT_SECRET:?Run cdc.ps1 first}
+    MONGODB_URI: mongodb://mongo:27017
+    MONGODB_DB: cp_demo
+    REDIS_URL: redis://redis:6379/0
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    CDC_DEMO: "1"
+    PYTHONPATH: /app
+  volumes:
+    - ./infra/cdc:/opt/demo:ro
+    - uploads:/app/backend/uploads
+  depends_on:
+    register: {condition: service_completed_successfully}
+    redis: {condition: service_started}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    command: ["postgres","-c","wal_level=logical","-c","max_slot_wal_keep_size=256MB"]
+    environment:
+      POSTGRES_USER: cp_demo
+      POSTGRES_DB: cp_demo
+      POSTGRES_PASSWORD: ${CDC_DB_PASSWORD:?Run cdc.ps1 first}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","cp_demo","-d","cp_demo"]
+      interval: 4s
+      retries: 25
+  mongo:
+    image: mongo:7
+    volumes: [mongo:/data/db]
+    healthcheck:
+      test: ["CMD","mongosh","--quiet","--eval","db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [broker:/var/lib/kafka/data]
+  init:
+    <<: *core
+    command: python -m backend.init
+    depends_on:
+      postgres: {condition: service_healthy}
+      mongo: {condition: service_healthy}
+  connect:
+    image: quay.io/debezium/connect:3.2
+    restart: on-failure
+    depends_on: [kafka]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: cp-cdc-connect
+      CONFIG_STORAGE_TOPIC: cp_connect_configs
+      OFFSET_STORAGE_TOPIC: cp_connect_offsets
+      STATUS_STORAGE_TOPIC: cp_connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CDC_READER_PASSWORD: ${CDC_READER_PASSWORD:?Run cdc.ps1 first}
+      HEAP_OPTS: "-Xms128m -Xmx384m"
+  register:
+    <<: *core
+    environment:
+      <<: *env
+      CDC_READER_PASSWORD: ${CDC_READER_PASSWORD:?Run cdc.ps1 first}
+    depends_on:
+      init: {condition: service_completed_successfully}
+      connect: {condition: service_started}
+    command: python /opt/demo/register.py
+  api:
+    <<: *core
+  worker:
+    <<: *core
+    command: python -m backend.app.services.kafka_consumer
+    restart: on-failure
+volumes:
+  pg:
+  mongo:
+  broker:
+  uploads:

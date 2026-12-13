@@ -76,3 +76,10 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 Instrumentator().instrument(app).expose(app)
 
+
+from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
+
+@app.exception_handler(RedisError)
+async def redis_unavailable(request, exc):
+    return JSONResponse(status_code=503, content={"detail":"Processing temporarily unavailable. Retry shortly."})

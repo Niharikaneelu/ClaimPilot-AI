@@ -1,103 +1,85 @@
-﻿import json
+import json
+import time
 import os
-import logging
-
-from dotenv import load_dotenv
+import hashlib
 from confluent_kafka import Consumer
-
+from prometheus_client import Counter, Gauge, start_http_server
 from backend.app.services.claim_processor import process_claim
+from backend.app.services.kafka_producer import kafka, send
 
-load_dotenv(".env", encoding="utf-8-sig")
+events = Counter("cp_consumed", "Worker outcomes", ["result"])
+heartbeat = Gauge("cp_poll_timestamp", "Last poll time")
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(message)s"
-)
 
-logger = logging.getLogger(__name__)
+def handle(message, producer):
+    raw = message.value() or b""
+    for attempt in range(3):
+        try:
+            event = json.loads(raw)
+            kind = event["event_type"]
+            if kind not in {
+                "CLAIM_SUBMITTED",
+                "DOCUMENT_ANALYZED",
+                "CLAIM_REASSESSMENT_REQUESTED",
+            }:
+                raise ValueError("Unknown event")
+            if not all(
+                isinstance(event[k], str) and 0 < len(event[k]) <= 36
+                for k in ("claim_id", "event_id")
+            ):
+                raise ValueError("Invalid identifiers")
+            result = process_claim(
+                event["claim_id"],
+                force=kind != "CLAIM_SUBMITTED",
+                event_id=event["event_id"],
+            )
+            events.labels(result["status"]).inc()
+            return
+        except Exception as exc:
+            reason = type(exc).__name__
+            if attempt < 2:
+                events.labels("retry").inc()
+                time.sleep(2**attempt)
+    key = hashlib.sha256(raw).hexdigest()
+    send(
+        producer,
+        "claims.dlq",
+        key,
+        {
+            "digest": key,
+            "reason": reason,
+            "topic": message.topic(),
+            "partition": message.partition(),
+            "offset": message.offset(),
+        },
+    )
+    events.labels("dlq").inc()
 
 
 def run_consumer():
-
-    consumer = Consumer({
-        "bootstrap.servers": os.getenv(
-            "KAFKA_BOOTSTRAP_SERVERS",
-            "127.0.0.1:9092"
-        ),
-        "group.id": "claimpilot-ai-workers",
-        "broker.address.family": "v4",
-        "auto.offset.reset": "earliest",
-        "enable.auto.commit": False,
-        "max.poll.interval.ms": 900000
-    })
-
+    start_http_server(9100)
+    consumer = Consumer(
+        {
+            "bootstrap.servers": os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
+            "group.id": "claimpilot-ai-workers",
+            "enable.auto.commit": False,
+            "auto.offset.reset": "earliest",
+            "max.poll.interval.ms": 2700000,
+        }
+    )
+    producer = kafka()
     consumer.subscribe(["claims.submitted"])
-
-    logger.info("ClaimPilot AI worker started")
-    logger.info("Waiting for claim events...")
-
     try:
         while True:
-
-            message = consumer.poll(1.0)
-
+            message = consumer.poll(1)
+            heartbeat.set_to_current_time()
             if message is None:
                 continue
-
             if message.error():
-                logger.error("Kafka error: %s", message.error())
+                events.labels("broker_error").inc()
                 continue
-
-            event = json.loads(
-                message.value().decode("utf-8")
-            )
-
-            claim_id = event["claim_id"]
-            event_type = event["event_type"]
-
-            logger.info(
-                "Event %s received for claim %s",
-                event_type, claim_id
-            )
-
-            if event_type == "CLAIM_SUBMITTED":
-
-                result = process_claim(claim_id)
-
-            elif event_type in [
-                "DOCUMENT_ANALYZED",
-                "CLAIM_REASSESSMENT_REQUESTED"
-            ]:
-
-                result = process_claim(
-                    claim_id,
-                    force=True
-                )
-
-            else:
-                logger.warning(
-                    "Unknown event type: %s", event_type
-                )
-                consumer.commit(
-                    message=message,
-                    asynchronous=False
-                )
-                continue
-
-            consumer.commit(
-                message=message,
-                asynchronous=False
-            )
-
-            logger.info("Analysis completed: %s", result)
-
-    except KeyboardInterrupt:
-        logger.info("Worker stopped")
-
-    except Exception:
-        logger.exception("Worker processing failed")
-        raise
-
+            handle(message, producer)
+            consumer.commit(message=message, asynchronous=False)
     finally:
         consumer.close()
 

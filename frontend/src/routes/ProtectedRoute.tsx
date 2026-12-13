@@ -1,5 +1,5 @@
-﻿import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import type { UserRole } from "../types/auth";
 
 export default function ProtectedRoute({
@@ -12,7 +12,7 @@ export default function ProtectedRoute({
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Loading your workspace...</p>
+        <p role="status" className="text-slate-500">Loading your workspace...</p>
       </div>
     );
   }

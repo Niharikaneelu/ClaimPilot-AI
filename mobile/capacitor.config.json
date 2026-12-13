@@ -1,0 +1,5 @@
+{
+  "appId": "ai.claimpilot.app",
+  "appName": "ClaimPilot AI",
+  "webDir": "../frontend/dist"
+}

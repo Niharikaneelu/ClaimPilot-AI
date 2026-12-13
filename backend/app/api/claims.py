@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -41,18 +41,10 @@ def create_claim(
     )
 
     db.add(claim)
+    db.flush()
+    publish_claim_event(db, claim.id)
     db.commit()
     db.refresh(claim)
-
-    try:
-        publish_claim_event(claim.id)
-
-    except Exception:
-        logger.exception("Failed to publish claim event")
-        claim.status = "DISPATCH_PENDING"
-        db.commit()
-        db.refresh(claim)
-
     return claim
 
 
