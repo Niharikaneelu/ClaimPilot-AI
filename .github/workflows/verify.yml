@@ -42,7 +42,7 @@ jobs:
       - if: matrix.check == 'frontend' || matrix.check == 'mobile'
         run: npm audit --prefix ${{ matrix.check }} --audit-level=high
       - if: matrix.check == 'container'
-        run: docker build --target api -t cp-api:test .
+  	run: docker build --pull --no-cache --target api -t cp-api:test .
       - if: matrix.check == 'container'
         uses: aquasecurity/trivy-action@v0.36.0
         with:
