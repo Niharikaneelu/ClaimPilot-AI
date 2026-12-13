@@ -1,0 +1,19 @@
+{
+  "event": {
+    "source": {
+      "connector": "postgresql",
+      "schema": "cpcheck_5a8b28bbd9",
+      "table": "events",
+      "lsn": 27293992,
+      "ts_ms": 1797144912501,
+      "version": "3.2.4.Final",
+      "snapshot": "false"
+    },
+    "op": "c",
+    "after": {
+      "id": 2,
+      "marker": "committed"
+    }
+  },
+  "end_offset": 1
+}
