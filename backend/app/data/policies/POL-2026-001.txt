@@ -1,0 +1,45 @@
+﻿DEMO MOTOR VEHICLE INSURANCE POLICY
+Policy Number: POL-2026-001
+For software demonstration purposes only.
+
+CLAUSE 1 - POLICY PERIOD
+Coverage is applicable to eligible incidents occurring
+between 1 January 2026 and 31 December 2026.
+
+CLAUSE 2 - COVERED EVENTS
+The policy covers eligible accidental vehicle damage,
+collision-related damage and vehicle theft.
+
+CLAUSE 3 - COVERAGE LIMIT
+The maximum coverage limit under this demonstration
+policy is INR 500000, subject to applicable conditions.
+
+CLAUSE 4 - DEDUCTIBLE
+A deductible of INR 5000 applies to each eligible claim.
+
+CLAUSE 5 - EXCLUSIONS
+Normal wear and tear and intentional damage are excluded.
+
+CLAUSE 6 - SUPPORTING DOCUMENTS
+Motor accident damage claims require a repair estimate
+and photographs of the damaged vehicle. Additional
+information may be requested when necessary.
+
+CLAUSE 7 - REPAIR AUTHORIZATION
+The policyholder should coordinate inspection and repair
+authorization with the insurer before undertaking repairs
+that may affect evidence verification.
+
+CLAUSE 8 - CLAIM AMOUNT DISCREPANCIES
+Differences between submitted claim amounts and repair
+estimates require clarification and supporting evidence.
+A discrepancy alone does not establish fraud.
+
+CLAUSE 9 - HUMAN REVIEW
+All final claim decisions require an authorized human
+insurance officer to verify the relevant evidence.
+
+CLAUSE 10 - PROCESSING TIME
+Processing time depends on evidence completeness,
+inspection requirements and the complexity of the claim.
+No fixed settlement time is guaranteed by this demo policy.
