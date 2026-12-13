@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ShieldCheck,
   Users,
@@ -25,7 +25,7 @@ import {
 } from "recharts";
 
 import api from "../../api/client";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 
 type Distribution = {
   name: string;

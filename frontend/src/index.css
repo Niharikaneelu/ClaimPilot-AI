@@ -21,3 +21,10 @@ body {
 button {
   cursor: pointer;
 }
+:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+@media (max-width: 640px) {
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { min-width: 0; overflow-wrap: anywhere; }
+  input, textarea, select { font-size: 16px; max-width: 100%; }
+  table { display: block; overflow-x: auto; }
+}

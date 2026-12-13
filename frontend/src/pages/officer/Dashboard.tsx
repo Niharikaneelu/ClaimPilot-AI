@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -20,7 +20,7 @@ import {
 } from "recharts";
 
 import OfficerLayout from "../../components/layout/OfficerLayout";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { getClaims } from "../../api/claims";
 import type { Claim } from "../../types/claim";
 

@@ -12,3 +12,31 @@ dist/
 backend/uploads/
 *.log
 .vscode/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.bak
+*.zip
+test-results/
+playwright-report/
+# Temporary presentation generation files
+.pitch/
+
+# Private rehearsal materials
+DemoKit/Recording-and-rehearsal.pdf
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Local editor settings
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db

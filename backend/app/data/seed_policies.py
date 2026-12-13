@@ -1,4 +1,4 @@
-﻿from datetime import date
+from datetime import date
 from decimal import Decimal
 
 from backend.app.core.database import SessionLocal
@@ -42,8 +42,15 @@ policies = [
 
 with SessionLocal() as db:
     for policy in policies:
-        db.merge(policy)
+        if db.get(Policy, policy.policy_number) is None:
+            db.add(policy)
 
     db.commit()
+    from backend.app.core.redis_client import redis_client
+    from redis.exceptions import RedisError
+    try:
+        redis_client.incr("policies:generation")
+    except RedisError:
+        print("Policy cache will expire within 30 seconds")
 
 print("Demo policies seeded successfully")

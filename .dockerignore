@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/**
+backend/uploads/
+**/__pycache__/
+!requirements.txt
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+**/.env*
+!infra/
+!infra/**
+**/*.log

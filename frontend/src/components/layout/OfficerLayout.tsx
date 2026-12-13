@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import {
@@ -10,7 +10,7 @@ import {
   Shield,
 } from "lucide-react";
 
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 
 export default function OfficerLayout({
   children,

@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
@@ -35,10 +35,11 @@ def reassess_claim(
 
     try:
 
-        event_id = publish_claim_event(
+        event_id = publish_claim_event(db,
             claim_id,
             "CLAIM_REASSESSMENT_REQUESTED"
         )
+        db.commit()
 
     except Exception:
         raise HTTPException(503, "Could not queue reassessment")
@@ -96,7 +97,10 @@ def claim_progress(
             "status": claim.status
         }
 
-    return get_claim_progress(claim_id) or {
+    progress = get_claim_progress(claim_id)
+    if progress and progress.get("status")==claim.status:
+        return progress
+    return {
         "claim_id": claim_id,
         "status": claim.status
     }

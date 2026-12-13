@@ -1,4 +1,6 @@
-﻿from decimal import Decimal
+from decimal import Decimal
+from contextlib import suppress
+from redis.exceptions import RedisError
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -159,12 +161,13 @@ def review_claim(
         db.add(decision)
         db.add(audit)
 
+        if not lock.owned():
+            raise HTTPException(409, "Review lease expired. Refresh the claim.")
         db.commit()
         db.refresh(decision)
 
-        redis_client.delete(
-            f"claim:progress:{claim_id}"
-        )
+        with suppress(RedisError):
+            redis_client.delete(f"claim:progress:{claim_id}")
 
         return {
             "decision_id": decision.id,
@@ -182,8 +185,9 @@ def review_claim(
         raise
 
     finally:
-        if lock.owned():
-            lock.release()
+        with suppress(RedisError):
+            if lock.owned():
+                lock.release()
 
 
 @router.get("/{claim_id}/decisions")

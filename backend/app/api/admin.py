@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, text
@@ -433,6 +433,6 @@ def get_system_health(
         "services": services,
         "note": (
             "These checks verify basic database connectivity. "
-            "Kafka and worker monitoring will be added separately."
+            "See the ClaimPilot AI Grafana dashboard for Kafka lag and worker outcomes."
         )
     }

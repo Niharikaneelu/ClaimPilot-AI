@@ -1,0 +1,38 @@
+groups:
+  - name: delivery
+    rules:
+      - alert: ServiceDown
+        expr: 'up == 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot ServiceDown"}
+      - alert: WorkerStalled
+        expr: 'time() - cp_poll_timestamp > 900'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot WorkerStalled"}
+      - alert: QueueBacklog
+        expr: 'cp_pending > 100'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot QueueBacklog"}
+      - alert: ConsumerLag
+        expr: 'sum(kafka_consumergroup_lag{consumergroup="claimpilot-ai-workers"}) > 100'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot ConsumerLag"}
+      - alert: DeadLetters
+        expr: 'increase(cp_consumed_total{result="dlq"}[10m]) > 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot DeadLetters"}
+      - alert: PublicationFailures
+        expr: 'increase(cp_publish_errors_total[5m]) > 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot PublicationFailures"}
+      - alert: ApiFailures
+        expr: 'sum(rate(http_requests_total{status=~"5.."}[5m])) > 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "ClaimPilot ApiFailures"}

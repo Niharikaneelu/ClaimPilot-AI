@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 import hashlib
 import logging
 from backend.app.services.kafka_producer import publish_claim_event
@@ -55,11 +55,6 @@ def upload_document(
 
     check_document_upload_access(claim, user)
 
-    claim = db.get(Claim, claim_id)
-
-    if not claim:
-        raise HTTPException(404, "Claim not found")
-
     content = file.file.read(MAX_FILE_SIZE + 1)
 
     if not content:
@@ -77,6 +72,9 @@ def upload_document(
 
     file_hash = hashlib.sha256(content).hexdigest()
 
+    # Serialize duplicate checks with concurrent uploads and final review.
+    claim = db.get(Claim, claim_id, with_for_update=True, populate_existing=True)
+    check_document_upload_access(claim, user)
     existing = db.query(ClaimDocument).filter(
         ClaimDocument.claim_id == claim_id,
         ClaimDocument.sha256 == file_hash
@@ -128,24 +126,11 @@ def upload_document(
         logger.exception("Document analysis failed")
         document.status = "ANALYSIS_FAILED"
 
+    reassessment_queued = document.status == "ANALYZED"
+    if reassessment_queued:
+        publish_claim_event(db, claim_id, "DOCUMENT_ANALYZED", document.id)
     db.commit()
     db.refresh(document)
-    reassessment_queued = False
-
-    if document.status == "ANALYZED":
-        try:
-            publish_claim_event(
-                claim_id=claim_id,
-                event_type="DOCUMENT_ANALYZED",
-                document_id=document.id
-            )
-
-            reassessment_queued = True
-
-        except Exception:
-            logger.exception(
-                "Document reassessment dispatch failed"
-            )
     return {
         "document_id": document.id,
         "claim_id": claim_id,

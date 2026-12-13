@@ -1,11 +1,11 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { UploadCloud, FileText, X, ArrowRight } from "lucide-react";
 import axios from "axios";
 
 import DashboardLayout from "../../components/layout/DashboardLayout";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { createClaim, getPolicies } from "../../api/claims";
 import { uploadDocument } from "../../api/documents";
 import type { Policy } from "../../types/claim";
